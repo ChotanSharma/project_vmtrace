@@ -1,0 +1,23 @@
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
+# Compiled executables
+/vmtrace
+/short-loop
+*.o
+
+# Backup source files
+main_*.cpp
+
+# Preliminary test outputs
+fifo_*.txt
+lru_*.txt
+clock_*.txt
+lfu_*.txt
+
+# Editor temporary files
+*.swp
+*.swo
+*~
