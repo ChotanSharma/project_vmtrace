@@ -244,13 +244,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Temporarily display parsed options for testing
-    std::cout << "Policy: " << policy << std::endl;
-    std::cout << "Page allocation: " << max_pages << std::endl;
-    std::cout << "Verbose: " << verbose << std::endl;
-    std::cout << "Quiet: " << quiet << std::endl;
-    std::cout << "Target program: " << argv[i] << std::endl;
-
     pid_t ch_pid = fork();
     if (ch_pid == 0) {
         // Tell parent to trace this process
@@ -286,7 +279,11 @@ int main(int argc, char* argv[]) {
 	unsigned long long ref_count = 0;
 	unsigned long long page_faults = 0;
 
-        // Wait for the child's initial SIGSTOP
+	// Track the previously referenced page
+	unsigned long long previous_page = 0;
+	bool first_reference = true;
+        
+	// Wait for the child's initial SIGSTOP
         waitpid(ch_pid, &status, 0);
 
         // Notify the parent when exec succeeds
@@ -349,12 +346,34 @@ int main(int argc, char* argv[]) {
 		}
 
 		// Print the memory address and page number
-		std::cout << std::dec
-          		<< "[" << ref_count << "/" << page_faults << "]"
-          		<< " At: " << std::hex << mem_addr
-          		<< " Page: " << page_num
-          		<< std::endl;
+		// Determine whether the memory reference
+		// has shifted to a different page
+		bool page_changed = first_reference ||
+                    (page_num != previous_page);
 
+		// Control output based on the selected mode
+		if (!quiet) {
+
+    			if (page_changed) {
+        			// Display address and page number
+        			std::cout << std::dec
+                  		<< "[" << ref_count << "/" << page_faults << "]"
+                  		<< " At: " << std::hex << mem_addr
+                  		<< " Page: " << page_num
+                 	        << std::endl;
+    			}
+    			else if (verbose) {
+        		// Display every instruction address in verbose mode
+        		std::cout << std::dec
+        		        << "[" << ref_count << "/" << page_faults << "]"
+                  		<< " At: " << std::hex << mem_addr
+                  		<< std::endl;
+    }
+}
+
+// Update the previously referenced page
+previous_page = page_num;
+first_reference = false;
                 // Execute the next instruction
                 if (ptrace((__ptrace_request) PTRACE_SINGLESTEP,
                            ch_pid, nullptr, nullptr) == -1) {
